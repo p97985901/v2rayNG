@@ -11,8 +11,8 @@ class RealPingRulesTest {
 
     @Test
     fun medianOfThreeSamplesIsTheMiddleValue() {
-        assertEquals(120L, RealPingRules.median(listOf(150L, 120L, 900L)))
-        assertEquals(120L, RealPingRules.median(listOf(900L, 120L, 150L)))
+        assertEquals(150L, RealPingRules.median(listOf(150L, 120L, 900L)))
+        assertEquals(150L, RealPingRules.median(listOf(900L, 120L, 150L)))
     }
 
     @Test
