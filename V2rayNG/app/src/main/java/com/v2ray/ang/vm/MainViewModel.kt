@@ -42,6 +42,7 @@ import com.v2ray.ang.ui.mobile.main.MainUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 import com.v2ray.ang.ui.mobile.main.component.buildServerRowUiModel
+import com.v2ray.ang.util.CountrySearch
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
@@ -488,12 +489,28 @@ class MainViewModel(
         } catch (_: PatternSyntaxException) {
             return servers
         }
+        val countryCodes = CountrySearch.codesFor(keyword)
         return servers.filter { cache ->
             val profile = cache.profile
             profile.remarks.matchesPattern(regex, keyword) ||
                     profile.description.orEmpty().matchesPattern(regex, keyword) ||
                     profile.server.orEmpty().matchesPattern(regex, keyword) ||
-                    profile.configType.name.matchesPattern(regex, keyword)
+                    profile.configType.name.matchesPattern(regex, keyword) ||
+                    matchesCountry(cache, countryCodes)
+        }
+    }
+
+    /**
+     * A confirmed real exit country is authoritative. Only when the exit is unknown does the node name's
+     * country information decide, so a node named "UK" that really exits in the US is not listed under UK.
+     */
+    private fun matchesCountry(cache: ServersCache, countryCodes: Set<String>): Boolean {
+        if (countryCodes.isEmpty()) return false
+        val exitCountry = cache.exit?.countryCode
+        return if (exitCountry != null) {
+            exitCountry in countryCodes
+        } else {
+            CountrySearch.remarksMentionCountry(cache.profile.remarks, countryCodes)
         }
     }
 
