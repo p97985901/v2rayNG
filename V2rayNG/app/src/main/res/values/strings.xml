@@ -436,6 +436,12 @@
     <string name="connection_test_testing_count">Testing %d configs…</string>
     <string name="connection_test_available">Connection succeeded in %1$s</string>
     <string name="server_test_delay_value">%1$d ms</string>
+    <string name="server_test_timeout">Timeout</string>
+    <string name="server_test_failed">Failed</string>
+    <string name="server_test_best">Best</string>
+    <string name="server_test_exit_info">Exit IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">Exit unknown</string>
+    <string name="server_test_location_unknown">Unknown location</string>
     <string name="connection_test_error">Connection test failed: %s</string>
     <string name="connection_test_fail">Internet unavailable</string>
     <string name="connection_test_error_status_code">Error code: #%d</string>

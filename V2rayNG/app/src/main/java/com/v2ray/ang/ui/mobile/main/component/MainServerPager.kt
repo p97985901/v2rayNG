@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -50,12 +51,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.LocateTarget
+import com.v2ray.ang.dto.ServerExitInfo
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.service.RealPingRules
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
 import com.v2ray.ang.ui.mobile.compose.ReorderableGridItem
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
@@ -68,6 +71,7 @@ import com.v2ray.ang.vm.MainViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import java.util.Locale
 import kotlin.math.abs
 
 internal data class ServerRowUiModel(
@@ -77,6 +81,7 @@ internal data class ServerRowUiModel(
     val statistics: String,
     val typeDescription: String,
     val testDelayMillis: Long,
+    val exit: ServerExitInfo?,
     val subscriptionBadge: String,
 )
 
@@ -113,6 +118,7 @@ internal fun buildServerRowUiModel(
             ?: AngConfigManager.generateDescription(profile),
         typeDescription = serverProtocolDescription(profile),
         testDelayMillis = server.testDelayMillis,
+        exit = server.exit,
         subscriptionBadge = subscriptionRemarks.firstOrNull()?.toString().orEmpty(),
     )
 }
@@ -217,6 +223,7 @@ private fun ServerListPage(
 
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    val bestGuid = remember(rows) { bestTestedServerGuid(rows) }
     if (doubleColumnDisplay) {
         val reorderableGridState = if (canReorder) {
             rememberReorderableLazyGridState(gridState) { from, to ->
@@ -239,6 +246,7 @@ private fun ServerListPage(
                     ServerItemColumn(
                         row = row,
                         isSelected = row.guid == selectedGuid,
+                        isBest = row.guid == bestGuid,
                         doubleColumnDisplay = true,
                         actions = actions
                     )
@@ -291,6 +299,7 @@ private fun ServerListPage(
                                 ServerItemRow(
                                     row = row,
                                     isSelected = row.guid == selectedGuid,
+                                    isBest = row.guid == bestGuid,
                                     actions = actions
                                 )
                             }
@@ -301,6 +310,7 @@ private fun ServerListPage(
                     ServerItemRow(
                         row = row,
                         isSelected = row.guid == selectedGuid,
+                        isBest = row.guid == bestGuid,
                         actions = actions
                     )
                     ItemDivider()
@@ -348,11 +358,13 @@ private fun LocateTargetEffect(
 private fun ServerItemRow(
     row: ServerRowUiModel,
     isSelected: Boolean,
+    isBest: Boolean,
     actions: ServerRowActions
 ) {
     ServerListItem(
         row = row,
         isSelected = isSelected,
+        isBest = isBest,
         doubleColumnDisplay = false,
         actions = actions
     )
@@ -362,6 +374,7 @@ private fun ServerItemRow(
 private fun ServerItemColumn(
     row: ServerRowUiModel,
     isSelected: Boolean,
+    isBest: Boolean,
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions
 ) {
@@ -369,6 +382,7 @@ private fun ServerItemColumn(
         ServerListItem(
             row = row,
             isSelected = isSelected,
+            isBest = isBest,
             doubleColumnDisplay = doubleColumnDisplay,
             actions = actions
         )
@@ -380,14 +394,10 @@ private fun ServerItemColumn(
 private fun ServerListItem(
     row: ServerRowUiModel,
     isSelected: Boolean,
+    isBest: Boolean,
     doubleColumnDisplay: Boolean,
     actions: ServerRowActions
 ) {
-    val testResult = if (row.testDelayMillis == 0L) {
-        ""
-    } else {
-        stringResource(R.string.server_test_delay_value, row.testDelayMillis)
-    }
     val selectedStateDescription = if (isSelected) {
         stringResource(R.string.acc_selected_server)
     } else {
@@ -494,15 +504,88 @@ private fun ServerListItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    testResult,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                ServerTestResultText(
+                    delayMillis = row.testDelayMillis,
+                    exit = row.exit,
+                    isBest = isBest,
                 )
             }
         }
+    }
+}
+
+/** The fastest successfully measured row; null when no row has a real delay yet. */
+internal fun bestTestedServerGuid(rows: List<ServerRowUiModel>): String? =
+    rows.filter { it.testDelayMillis > 0L }.minByOrNull { it.testDelayMillis }?.guid
+
+/**
+ * Real-delay result: "97 ms 🇬🇧 United Kingdom", then "Exit IP x.x.x.x · London".
+ * The flag and country come only from the confirmed exit country code; an unconfirmed exit shows "Exit unknown".
+ * Shared by the mobile and TV lists.
+ */
+@Composable
+internal fun ServerTestResultText(
+    delayMillis: Long,
+    exit: ServerExitInfo?,
+    isBest: Boolean,
+) {
+    if (delayMillis == 0L) return
+    if (delayMillis < 0L) {
+        val label = if (delayMillis == RealPingRules.STATUS_TIMEOUT) {
+            R.string.server_test_timeout
+        } else {
+            R.string.server_test_failed
+        }
+        Text(
+            stringResource(label),
+            style = MaterialTheme.typography.bodySmall,
+            color = colorPingRed,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        return
+    }
+
+    val locale = LocalConfiguration.current.locales[0]
+    val countryCode = exit?.countryCode
+    val countryName = countryCode?.let { code ->
+        Locale.Builder().setRegion(code).build().getDisplayCountry(locale).takeIf { it.isNotBlank() } ?: code
+    }
+    val flag = RealPingRules.countryFlag(countryCode)
+    val headline = listOfNotNull(
+        stringResource(R.string.server_test_delay_value, delayMillis),
+        flag.takeIf { it.isNotEmpty() },
+        countryName,
+    ).joinToString(" ")
+    val headlineText = if (isBest) {
+        "$headline · ${stringResource(R.string.server_test_best)}"
+    } else {
+        headline
+    }
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            headlineText,
+            style = MaterialTheme.typography.bodySmall,
+            color = colorPing,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        val detail = if (exit == null) {
+            stringResource(R.string.server_test_exit_unknown)
+        } else {
+            stringResource(
+                R.string.server_test_exit_info,
+                exit.ip,
+                exit.city ?: countryName ?: stringResource(R.string.server_test_location_unknown)
+            )
+        }
+        Text(
+            detail,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

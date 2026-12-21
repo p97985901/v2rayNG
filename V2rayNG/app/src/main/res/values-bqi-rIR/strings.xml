@@ -436,6 +436,12 @@
     <string name="connection_test_testing_count">%d کانفیگ هونی آزمایش ابۊ…</string>
     <string name="connection_test_available">مووفق بی: منپیز %1$s تۊل کشی</string>
     <string name="server_test_delay_value">%1$d میلی‌سانیه</string>
+    <string name="server_test_timeout">زمان تموم شد</string>
+    <string name="server_test_failed">ناموفق</string>
+    <string name="server_test_best">بهترین</string>
+    <string name="server_test_exit_info">IP خروجی %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">خروجی نامعلوم</string>
+    <string name="server_test_location_unknown">مکان نامعلوم</string>
     <string name="connection_test_error">منپیز و اینترنتن نجوست: %s</string>
     <string name="connection_test_fail">اینترنت من دسرس نؽ</string>
     <string name="connection_test_error_status_code">کود ختا: #%d</string>

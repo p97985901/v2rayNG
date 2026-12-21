@@ -76,25 +76,25 @@ internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapI
 
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
-    updates: Map<String, Long>,
+    updates: Map<String, RealPingResult>,
 ): List<ServersCache> = servers.map { server ->
-    val delayMillis = updates[server.guid]
-    if (delayMillis == null || delayMillis == server.testDelayMillis) {
+    val result = updates[server.guid]
+    if (result == null || (result.delayMillis == server.testDelayMillis && result.exit == server.exit)) {
         server
     } else {
-        server.copy(testDelayMillis = delayMillis)
+        server.copy(testDelayMillis = result.delayMillis, exit = result.exit)
     }
 }
 
 private fun applyTestDelayResultsToRows(
     rows: List<ServerRowUiModel>,
-    updates: Map<String, Long>,
+    updates: Map<String, RealPingResult>,
 ): List<ServerRowUiModel> = rows.map { row ->
-    val delayMillis = updates[row.guid]
-    if (delayMillis == null || delayMillis == row.testDelayMillis) {
+    val result = updates[row.guid]
+    if (result == null || (result.delayMillis == row.testDelayMillis && result.exit == row.exit)) {
         row
     } else {
-        row.copy(testDelayMillis = delayMillis)
+        row.copy(testDelayMillis = result.delayMillis, exit = result.exit)
     }
 }
 
@@ -207,7 +207,7 @@ class MainViewModel(
     private var selectedGroupLoadJob: Job? = null
     private var reloadJob: Job? = null
     private var testResultFlushJob: Job? = null
-    private val pendingTestResults = linkedMapOf<String, Long>()
+    private val pendingTestResults = linkedMapOf<String, RealPingResult>()
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
@@ -290,7 +290,7 @@ class MainViewModel(
     }
 
     private fun queueTestResult(result: RealPingResult, request: MainTestRequests.Bulk) {
-        pendingTestResults[result.guid] = result.delayMillis
+        pendingTestResults[result.guid] = result
         if (testResultFlushJob?.isActive == true) return
 
         testResultFlushJob = viewModelScope.launch {
@@ -459,7 +459,8 @@ class MainViewModel(
             ServersCache(
                 guid = guid,
                 profile = profile.copy(),
-                testDelayMillis = affiliation?.testDelayMillis ?: 0L
+                testDelayMillis = affiliation?.testDelayMillis ?: 0L,
+                exit = affiliation?.exit,
             )
         }
 
@@ -960,12 +961,12 @@ class MainViewModel(
         mutableServerGroupState(groupId).update { current ->
             current.copy(
                 servers = current.servers.map { server ->
-                    if (server.testDelayMillis == 0L) server
-                    else server.copy(testDelayMillis = 0L)
+                    if (server.testDelayMillis == 0L && server.exit == null) server
+                    else server.copy(testDelayMillis = 0L, exit = null)
                 },
                 rows = current.rows.map { row ->
-                    if (row.testDelayMillis == 0L) row
-                    else row.copy(testDelayMillis = 0L)
+                    if (row.testDelayMillis == 0L && row.exit == null) row
+                    else row.copy(testDelayMillis = 0L, exit = null)
                 }
             )
         }
@@ -989,8 +990,8 @@ class MainViewModel(
                 cacheMutex.withLock {
                     groupDataCache[groupId]?.let { cached ->
                         groupDataCache[groupId] = cached.map { server ->
-                            if (server.guid !in resetGuids || server.testDelayMillis == 0L) server
-                            else server.copy(testDelayMillis = 0L)
+                            if (server.guid !in resetGuids || (server.testDelayMillis == 0L && server.exit == null)) server
+                            else server.copy(testDelayMillis = 0L, exit = null)
                         }
                     }
                 }

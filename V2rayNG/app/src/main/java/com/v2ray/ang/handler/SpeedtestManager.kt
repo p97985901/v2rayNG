@@ -53,9 +53,14 @@ object SpeedtestManager {
         return -1
     }
 
-    fun getRemoteIPInfo(): RemoteEndpointInfo? {
-        val url = MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
+    /** The IP-echo/geo endpoint: the user's override when set, otherwise the built-in default. */
+    fun resolveIpApiUrl(): String {
+        return MmkvManager.decodeSettingsString(AppConfig.PREF_IP_API_URL)
             .takeIf { !it.isNullOrBlank() } ?: AppConfig.IP_API_URL
+    }
+
+    fun getRemoteIPInfo(): RemoteEndpointInfo? {
+        val url = resolveIpApiUrl()
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()

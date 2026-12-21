@@ -32,6 +32,8 @@ import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
+import com.v2ray.ang.ui.mobile.main.component.ServerTestResultText
+import com.v2ray.ang.ui.mobile.main.component.bestTestedServerGuid
 import com.v2ray.ang.ui.tv.compose.DpadReorderDirection
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvIconButton
@@ -92,6 +94,7 @@ internal fun TvProfileGroup(
     val doubleColumn = uiState.doubleColumnDisplay
     val rowActions = if (doubleColumn) gridProfileActions else singleColumnProfileActions
     val keys = remember(rows) { rows.map { it.guid } }
+    val bestGuid = remember(rows) { bestTestedServerGuid(rows) }
     val targets = key(doubleColumn) { rememberDpadFocusTargets(keys) { ProfileRowFocus(rowActions) } }
     val focusRows = remember(keys, targets) { keys.map { targets.getValue(it).order } }
     val requestFocus = rememberLazyDpadFocus(focusRows) {
@@ -169,6 +172,7 @@ internal fun TvProfileGroup(
             TvProfileRow(
                 row = row,
                 selected = row.guid == uiState.selectedGuid,
+                isBest = row.guid == bestGuid,
                 current = targets.getValue(row.guid),
                 above = targetAt(index - stride),
                 below = targetAt(index + stride),
@@ -224,6 +228,7 @@ private fun RevealSelectedProfile(
 private fun TvProfileRow(
     row: ServerRowUiModel,
     selected: Boolean,
+    isBest: Boolean,
     current: ProfileRowFocus,
     above: ProfileRowFocus?,
     below: ProfileRowFocus?,
@@ -282,7 +287,11 @@ private fun TvProfileRow(
                 Spacer(Modifier.width(16.dp))
                 TvProfileType(row.typeDescription)
                 Spacer(Modifier.width(16.dp))
-                TvProfileTestResult(row.testDelayMillis)
+                ServerTestResultText(
+                    delayMillis = row.testDelayMillis,
+                    exit = row.exit,
+                    isBest = isBest,
+                )
             }
         }
         AppDivider(Modifier.padding(horizontal = 12.dp, vertical = 2.dp))

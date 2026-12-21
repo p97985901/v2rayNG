@@ -17,6 +17,7 @@ import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.dto.ServerExitInfo
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -489,14 +490,16 @@ object MmkvManager {
      * Encodes the server test delay in milliseconds.
      *
      * @param guid The server GUID.
-     * @param testResult The test delay in milliseconds.
+     * @param testResult The test delay in milliseconds, or a negative failure/timeout status.
+     * @param exit The confirmed real exit of the node, or null when it could not be confirmed.
      */
-    fun encodeServerTestDelayMillis(guid: String, testResult: Long) {
+    fun encodeServerTestDelayMillis(guid: String, testResult: Long, exit: ServerExitInfo? = null) {
         if (guid.isBlank()) {
             return
         }
         val aff = decodeServerAffiliationInfo(guid) ?: ServerAffiliationInfo()
         aff.testDelayMillis = testResult
+        aff.exit = exit
         serverAffStorage.encode(guid, JsonUtil.toJson(aff))
     }
 
@@ -509,6 +512,7 @@ object MmkvManager {
         keys?.forEach { key ->
             decodeServerAffiliationInfo(key)?.let { aff ->
                 aff.testDelayMillis = 0
+                aff.exit = null
                 serverAffStorage.encode(key, JsonUtil.toJson(aff))
             }
         }

@@ -437,6 +437,12 @@
     <string name="connection_test_testing_count">%d konfiqurasiya yoxlanılır…</string>
     <string name="connection_test_available">Bağlantı %1$s ərzində uğurla quruldu</string>
     <string name="server_test_delay_value">%1$d ms</string>
+    <string name="server_test_timeout">Vaxt bitdi</string>
+    <string name="server_test_failed">Uğursuz</string>
+    <string name="server_test_best">Ən yaxşı</string>
+    <string name="server_test_exit_info">Çıxış IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">Çıxış naməlumdur</string>
+    <string name="server_test_location_unknown">Yer naməlumdur</string>
     <string name="connection_test_error">Bağlantı sınağı uğursuz oldu: %s</string>
     <string name="connection_test_fail">İnternet əlçatmazdır</string>
     <string name="connection_test_error_status_code">Xəta kodu: #%d</string>

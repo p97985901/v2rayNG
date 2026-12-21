@@ -7,6 +7,7 @@ data class IPAPIInfo(
     var query: String? = null,
     var country: String? = null,
     var country_name: String? = null,
+    var city: String? = null,
     var country_code: String? = null,
     var countryCode: String? = null,
     var location: LocationBean? = null

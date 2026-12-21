@@ -1,8 +1,8 @@
 package com.v2ray.ang.service
 
 import android.content.Context
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.CoreConfigManager
-import com.v2ray.ang.core.CoreNativeManager
 import com.v2ray.ang.dto.RealPingEvent
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
@@ -10,6 +10,7 @@ import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
+import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -26,10 +27,10 @@ import java.util.concurrent.atomic.AtomicInteger
 internal object RealPingExecutionLimiter {
     private val customConfigMutex = Mutex()
 
-    suspend fun <T> run(configType: EConfigType, block: () -> T): T {
+    suspend fun <T> run(configType: EConfigType, block: suspend () -> T): T {
         // Custom profiles bypass speed-test trimming and start complete Xray configs.
         // Parallel teardown can abort the native probe process, so serialize their
-        // JNI measurements globally across batches.
+        // probe instances globally across batches.
         return if (configType == EConfigType.CUSTOM) {
             customConfigMutex.withLock { block() }
         } else {
@@ -62,12 +63,21 @@ class RealPingWorkerService(
             scope.launch {
                 runningCount.incrementAndGet()
                 try {
-                    val result = if (onlyTcp) startTcping(guid) else startRealPing(guid)
-                    if (scope.isActive) {
-                        onEvent(RealPingEvent.Result(guid, result))
+                    val outcome = if (onlyTcp) {
+                        RealPingOutcome(startTcping(guid), null)
+                    } else {
+                        startRealPing(guid)
                     }
-                } catch (_: Throwable) {
-                    // ignore
+                    if (scope.isActive) {
+                        onEvent(RealPingEvent.Result(guid, outcome.delayMillis, outcome.exit))
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    LogUtil.e(AppConfig.TAG, "RealPing: unexpected failure for profile", e)
+                    if (scope.isActive) {
+                        onEvent(RealPingEvent.Result(guid, RealPingRules.STATUS_FAILED, null))
+                    }
                 } finally {
                     val count = totalCount.decrementAndGet()
                     val left = runningCount.decrementAndGet()
@@ -104,8 +114,8 @@ class RealPingWorkerService(
         }
     }
 
-    private suspend fun startRealPing(guid: String): Long {
-        val retFailure = -1L
+    private suspend fun startRealPing(guid: String): RealPingOutcome {
+        val retFailure = RealPingOutcome(RealPingRules.STATUS_FAILED, null)
 
         val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
         if (!config.configType.isComplexType()
@@ -127,8 +137,13 @@ class RealPingWorkerService(
         if (!configResult.status) {
             return retFailure
         }
+        // Every node is measured with the same probe, target URL, and sample count, so results are comparable.
         return RealPingExecutionLimiter.run(config.configType) {
-            CoreNativeManager.measureOutboundDelay(configResult.content, SettingsManager.getDelayTestUrl())
+            RealPingProbe.measure(
+                configJson = configResult.content,
+                testUrl = SettingsManager.getDelayTestUrl(),
+                ipApiUrl = SpeedtestManager.resolveIpApiUrl(),
+            )
         }
     }
 

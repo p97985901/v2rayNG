@@ -436,6 +436,12 @@
     <string name="connection_test_testing_count">%dটি কনফিগারেশন পরীক্ষা করা হচ্ছে…</string>
     <string name="connection_test_available">সংযোগ সফল হয়েছে; সময় লেগেছে %1$s</string>
     <string name="server_test_delay_value">%1$d মিলিসেকেন্ড</string>
+    <string name="server_test_timeout">সময় শেষ</string>
+    <string name="server_test_failed">ব্যর্থ</string>
+    <string name="server_test_best">সেরা</string>
+    <string name="server_test_exit_info">আউটপুট IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">আউটপুট অজানা</string>
+    <string name="server_test_location_unknown">অবস্থান অজানা</string>
     <string name="connection_test_error">সংযোগ পরীক্ষা ব্যর্থ: %s</string>
     <string name="connection_test_fail">ইন্টারনেট উপলব্ধ নয়</string>
     <string name="connection_test_error_status_code">ত্রুটি কোড: #%d</string>

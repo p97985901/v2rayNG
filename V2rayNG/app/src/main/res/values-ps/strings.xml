@@ -365,6 +365,12 @@
     <string name="connection_test_testing_count">%d کانفیګونه ازمویل کېږي…</string>
     <string name="connection_test_available">اتصال په %1$s کې بریالی شو</string>
     <string name="server_test_delay_value">%1$d ms</string>
+    <string name="server_test_timeout">وخت پای ته ورسید</string>
+    <string name="server_test_failed">ناکامه</string>
+    <string name="server_test_best">غوره</string>
+    <string name="server_test_exit_info">د وتلو IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">وتل نامعلوم</string>
+    <string name="server_test_location_unknown">ځای نامعلوم</string>
     <string name="connection_test_error">د اتصال ازموینه ناکامه شوه: %s</string>
     <string name="connection_test_fail">انټرنېټ شتون نه لري</string>
     <string name="connection_test_error_status_code">د تېروتنې کوډ: #%d</string>

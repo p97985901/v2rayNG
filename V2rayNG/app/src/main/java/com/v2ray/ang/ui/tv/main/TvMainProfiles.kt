@@ -48,8 +48,6 @@ import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.ui.mobile.compose.colorConfigType
 import com.v2ray.ang.ui.mobile.compose.colorFabActive
-import com.v2ray.ang.ui.mobile.compose.colorPing
-import com.v2ray.ang.ui.mobile.compose.colorPingRed
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainUiState
@@ -262,13 +260,3 @@ private fun SubscriptionBadge(text: String) {
     }
 }
 
-@Composable
-internal fun TvProfileTestResult(delayMillis: Long) {
-    Text(
-        if (delayMillis == 0L) "" else stringResource(R.string.server_test_delay_value, delayMillis),
-        style = MaterialTheme.typography.bodySmall,
-        color = if (delayMillis < 0L) colorPingRed else colorPing,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
-}

@@ -440,6 +440,12 @@
     <string name="connection_test_testing_count">Проверка профилей (%d)…</string>
     <string name="connection_test_available">Соединение установлено за %1$s</string>
     <string name="server_test_delay_value">%1$d мс</string>
+    <string name="server_test_timeout">Тайм-аут</string>
+    <string name="server_test_failed">Ошибка</string>
+    <string name="server_test_best">Лучший</string>
+    <string name="server_test_exit_info">Выход IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">Выход неизвестен</string>
+    <string name="server_test_location_unknown">Местоположение неизвестно</string>
     <string name="connection_test_error">Ошибка проверки соединения: %s</string>
     <string name="connection_test_fail">Интернет недоступен</string>
     <string name="connection_test_error_status_code">Код ошибки: #%d</string>

@@ -434,6 +434,12 @@
     <string name="connection_test_testing_count">正在測試 %d 個設定…</string>
     <string name="connection_test_available">"連線成功：延遲 %1$s"</string>
     <string name="server_test_delay_value">%1$d ms</string>
+    <string name="server_test_timeout">逾時</string>
+    <string name="server_test_failed">失敗</string>
+    <string name="server_test_best">最佳</string>
+    <string name="server_test_exit_info">出口 IP %1$s · %2$s</string>
+    <string name="server_test_exit_unknown">出口未知</string>
+    <string name="server_test_location_unknown">位置未知</string>
     <string name="connection_test_error">連線測試失敗：%s</string>
     <string name="connection_test_fail">"無法使用網際網路"</string>
     <string name="connection_test_error_status_code">錯誤碼：#%d</string>
